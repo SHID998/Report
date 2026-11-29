@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FORSKO – B.Sc. Computer Science Project Presentation</title>
+  <style>
+    :root {
+      --navy: #164653;
+      --teal: #39717B;
+      --light-teal: #B8DDE0;
+      --cyan: #70C7D0;
+      --bg: #F4F8F8;
+      --text: #1C3038;
+      --white: #FFFFFF;
+      --soft: #E8F3F4;
+      --shadow: 0 10px 28px rgba(22, 70, 83, 0.12);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Aptos", "Segoe UI", Arial, sans-serif;
+      background: #0d2b33;
+      color: var(--text);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    /* Fixed 16:9 Stage scaled cleanly to any screen */
+    #viewport {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    #stage {
+      width: 1280px;
+      height: 720px;
+      background: var(--bg);
+      position: relative;
+      overflow: hidden;
+      border-radius: 10px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
+      transform-origin: center center;
+    }
+
+    /* Slide Base + Fade Transition */
+    .slide {
+      position: absolute;
+      inset: 0;
+      width: 1280px;
+      height: 720px;
+      background: var(--bg);
+      padding: 24px 44px 36px;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      z-index: 2;
+    }
+
+    /* Decorative Background Bubbles */
+    .bg-bubble {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .bg-b1 { width: 150px; height: 150px; background: var(--light-teal); top: -50px; right: -35px; opacity: 0.7; }
+    .bg-b2 { width: 82px; height: 82px; background: var(--cyan); top: 68px; right: -22px; opacity: 0.55; }
+    .bg-b3 { width: 135px; height: 135px; background: var(--light-teal); bottom: -55px; left: -45px; opacity: 0.65; }
+    .bg-b4 { width: 52px; height: 52px; background: var(--cyan); bottom: 16px; left: 58px; opacity: 0.45; }
+
+    /* Header & Footer */
+    .slide-header {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 3px solid var(--light-teal);
+      padding-bottom: 10px;
+      margin-bottom: 16px;
+    }
+
+    .title-wrap { display: flex; align-items: center; gap: 14px; }
+
+    .title-dot {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--cyan);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .title-dot::after {
+      content: "";
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--navy);
+    }
+
+    h1, h2, h3, .display {
+      font-family: "Aptos Display", "Aptos", "Segoe UI", Arial, sans-serif;
+    }
+
+    .slide-title {
+      font-size: 30px;
+      font-weight: 800;
+      color: var(--navy);
+      line-height: 1.15;
+    }
+
+    .slide-subtitle {
+      font-size: 14px;
+      color: var(--teal);
+      font-style: italic;
+      margin-top: 2px;
+    }
+
+    .slide-badge {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--navy);
+      border: 2.5px solid var(--cyan);
+      color: var(--white);
+      font-weight: 800;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow);
+      flex-shrink: 0;
+    }
+
+    .slide-body {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .slide-footer {
+      position: absolute;
+      bottom: 10px;
+      left: 44px;
+      right: 44px;
+      z-index: 2;
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--teal);
+      font-weight: 500;
+    }
+
+    /* Common Components */
+    .card {
+      background: var(--white);
+      border: 1.5px solid var(--light-teal);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+    }
+    .soft-card {
+      background: var(--soft);
+      border: 1.5px solid var(--light-teal);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+    }
+    .circle {
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+
+    /* ============================================================
+       ANIMATIONS (Zoom, Fade, Appear, Wipe)
+       ============================================================ */
+    @keyframes animZoom {
+      from { opacity: 0; transform: scale(0.55); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes animFade {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes animAppear {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes animWipe {
+      from { opacity: 0.2; clip-path: inset(0 100% 0 0); }
+      to { opacity: 1; clip-path: inset(0 0 0 0); }
+    }
+
+    .slide.active .anim-zoom {
+      animation: animZoom 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation-delay: var(--d, 0.08s);
+    }
+    .slide.active .anim-fade {
+      animation: animFade 0.55s ease both;
+      animation-delay: var(--d, 0.05s);
+    }
+    .slide.active .anim-appear {
+      animation: animAppear 0.5s ease both;
+      animation-delay: var(--d, 0.12s);
+    }
+    .slide.active .anim-wipe {
+      animation: animWipe 0.75s ease-out both;
+      animation-delay: var(--d, 0.15s);
+    }
+
+    /* Slide-Specific Layouts */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; height: 100%; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; height: 100%; }
+
+    /* Slide 1 Title */
+    .s1-layout { display: grid; grid-template-columns: 510px 1fr; gap: 36px; height: 100%; align-items: center; }
+    .s1-orb-wrap { position: relative; width: 490px; height: 490px; margin: auto; }
+    .s1-center {
+      position: absolute; left: 95px; top: 95px; width: 300px; height: 300px;
+      background: var(--navy); border: 5px solid var(--cyan); color: var(--white); z-index: 3;
+    }
+    .s1-orb { position: absolute; border-radius: 50%; box-shadow: var(--shadow); }
+    .s1-info-row {
+      display: grid; grid-template-columns: 155px 1fr; padding: 7px 0;
+      border-bottom: 1px solid #edf4f5; font-size: 15px;
+    }
+    .s1-info-row:last-child { border-bottom: none; }
+    .s1-label { font-weight: 700; color: var(--teal); }
+
+    /* TOC Slide 2 */
+    .toc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 22px; margin-top: 6px; }
+    .toc-item {
+      display: flex; align-items: center; gap: 12px; background: var(--white);
+      border: 1.5px solid var(--light-teal); border-radius: 40px; padding: 7px 14px 7px 7px;
+      box-shadow: 0 4px 14px rgba(22, 70, 83, 0.08); cursor: pointer;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .toc-item:hover { transform: translateX(4px); border-color: var(--teal); }
+    .toc-num {
+      width: 42px; height: 42px; border-radius: 50%; color: var(--white); font-weight: 800;
+      font-size: 15px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+
+    /* Uploadable Placeholder Styling */
+    .uploadable {
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .uploadable:hover { transform: scale(1.02); border-color: var(--navy) !important; }
+    .uploadable img.uploaded-img {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 4;
+    }
+
+    /* Member Slides */
+    .member-layout { display: grid; grid-template-columns: 355px 1fr; gap: 24px; height: 100%; }
+    .photo-circle {
+      width: 156px; height: 156px; border-radius: 50%; background: var(--soft);
+      border: 3px dashed var(--teal); margin: 0 auto 12px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .resp-list { display: flex; flex-direction: column; gap: 9px; }
+    .resp-row {
+      display: flex; align-items: center; gap: 14px; background: var(--white);
+      border: 1.5px solid var(--light-teal); border-radius: 12px; padding: 10px 16px;
+      box-shadow: 0 4px 12px rgba(22,70,83,0.06); font-size: 17.5px;
+    }
+    .num-pill {
+      width: 34px; height: 34px; border-radius: 50%; background: var(--navy);
+      color: var(--white); font-weight: 800; font-size: 13px;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+
+    /* Skills Slide Hub */
+    .skills-layout { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 24px; height: 100%; }
+    .hub-box { position: relative; width: 100%; height: 100%; }
+
+    /* Workflow & Architecture */
+    .arrow-right {
+      width: 38px; height: 22px; flex-shrink: 0; position: relative;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .arrow-right svg { width: 34px; height: 22px; fill: var(--navy); }
+
+    /* Controls Bar */
+    #controls {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 50;
+      background: rgba(22, 70, 83, 0.92);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(112, 199, 208, 0.45);
+      border-radius: 40px;
+      padding: 6px 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--white);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      opacity: 0.32;
+      transition: opacity 0.25s ease;
+    }
+    #controls:hover { opacity: 1; }
+    .ctrl-btn {
+      background: rgba(255, 255, 255, 0.12);
+      border: none;
+      color: var(--white);
+      padding: 6px 11px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 600;
+      transition: background 0.2s;
+    }
+    .ctrl-btn:hover { background: var(--cyan); color: var(--navy); }
+    #slide-counter { font-size: 13px; font-weight: 700; padding: 0 8px; color: var(--light-teal); }
+
+    /* Progress bar at top of stage */
+    #progress-bar {
+      position: absolute; top: 0; left: 0; height: 4px; background: var(--cyan);
+      z-index: 20; transition: width 0.35s ease;
+    }
+
+    /* Speaker Notes Drawer */
+    #notes-drawer {
+      position: fixed; bottom: 68px; left: 50%; transform: translateX(-50%);
+      width: min(860px, 92vw); max-height: 210px; overflow-y: auto;
+      background: rgba(22, 70, 83, 0.96); color: var(--white);
+      border: 2px solid var(--cyan); border-radius: 14px; padding: 14px 20px;
+      z-index: 60; display: none; box-shadow: 0 18px 45px rgba(0,0,0,0.45);
+      font-size: 14.5px; line-height: 1.55;
+    }
+    #notes-drawer.open { display: block; }
+    #notes-title { font-weight: 800; color: var(--cyan); margin-bottom: 6px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.6px; }
+
+    /* Grid Overview Modal */
+    #grid-modal {
+      position: fixed; inset: 0; background: rgba(13, 43, 51, 0.96);
+      z-index: 70; display: none; padding: 28px 40px; overflow-y: auto;
+    }
+    #grid-modal.open { display: block; }
+    .grid-cards {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-top: 16px;
+    }
+    .g-card {
+      background: var(--white); border: 2px solid var(--light-teal); border-radius: 10px;
+      padding: 14px; cursor: pointer; transition: transform 0.15s, border-color 0.15s;
+    }
+    .g-card:hover, .g-card.curr { transform: translateY(-3px); border-color: var(--cyan); background: var(--soft); }
+
+    /* Print / PDF support */
+    @media print {
+      body { background: #fff; overflow: visible; height: auto; width: auto; display: block; }
+      #controls, #notes-drawer, #grid-modal, #progress-bar { display: none !important; }
+      #viewport, #stage { width: auto; height: auto; transform: none !important; box-shadow: none; overflow: visible; }
+      .slide {
+        position: relative !important; opacity: 1 !important; visibility: visible !important;
+        page-break-after: always; break-after: page; margin: 0 auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="viewport">
+    <div id="stage">
+      <div id="progress-bar"></div>
+      <div id="slides-root"></div>
+    </div>
+  </div>
+
+  <!-- Speaker Notes Drawer -->
+  <div id="notes-drawer">
+    <div id="notes-title">Speaker Notes (Press N to close)</div>
+    <div id="notes-content"></div>
+  </div>
+
+  <!-- Slide Grid Modal -->
+  <div id="grid-modal">
+    <div style="display:flex; justify-content:space-between; align-items:center; color:#fff;">
+      <h2 style="font-size:22px;">All 25 Slides — Quick Jump (Press G or Esc to close)</h2>
+      <button class="ctrl-btn" onclick="toggleGrid()">Close ✕</button>
+    </div>
+    <div class="grid-cards" id="grid-cards"></div>
+  </div>
+
+  <!-- Floating Controls -->
+  <div id="controls">
+    <button class="ctrl-btn" onclick="prevSlide()">← Prev</button>
+    <span id="slide-counter">1 / 25</span>
+    <button class="ctrl-btn" onclick="nextSlide()">Next →</button>
+    <button class="ctrl-btn" onclick="toggleNotes()" title="Shortcut: N">Notes (N)</button>
+    <button class="ctrl-btn" onclick="toggleGrid()" title="Shortcut: G">Grid (G)</button>
+    <button class="ctrl-btn" onclick="toggleFull()" title="Shortcut: F">Fullscreen (F)</button>
+    <button class="ctrl-btn" onclick="window.print()" title="Print / Save as PDF">PDF</button>
+  </div>
+
+  <input type="file" id="img-picker" accept="image/*" style="display:none;" />
+
+  <script>
+    // =========================================================================
+    // HELPER TEMPLATES
+    // =========================================================================
+    const arrowSVG = `<div class="arrow-right anim-wipe" style="--d:0.35s"><svg viewBox="0 0 36 22"><path d="M2 8h22V3l10 8-10 8v-5H2z"/></svg></div>`;
+
+    function chrome(num, title, subtitle, bodyHTML) {
+      return `
+        <div class="bg-bubble bg-b1"></div>
+        <div class="bg-bubble bg-b2"></div>
+        <div class="bg-bubble bg-b3"></div>
+        <div class="bg-bubble bg-b4"></div>
+        <div class="slide-header anim-fade">
+          <div class="title-wrap">
+            <div class="title-dot anim-zoom"></div>
+            <div>
+              <h2 class="slide-title">${title}</h2>
+              ${subtitle ? `<div class="slide-subtitle">${subtitle}</div>` : ""}
+            </div>
+          </div>
+          <div class="slide-badge anim-zoom">${String(num).padStart(2, "0")}</div>
+        </div>
+        <div class="slide-body">${bodyHTML}</div>
+        <div class="slide-footer">
+          <span>FORSKO  |  A Digital Learning Portal for B.Sc. Computer Science Students  |  https://www.forsko.in/</span>
+          <span>Academic Year: 2026–2027</span>
+        </div>
+      `;
+    }
+
+    function memberWorkSlide(num, name, designations, resps, focus, initials, note) {
+      return {
+        title: `${name}: Work & Responsibilities`,
+        notes: note,
+        html: chrome(num, `${name}: Work & Responsibilities`, "Individual Team Contribution (Personally Presented)", `
+          <div class="member-layout">
+            <div class="card anim-fade" style="padding:22px 18px; display:flex; flex-direction:column; align-items:center; text-align:center;">
+              <div class="photo-circle uploadable anim-zoom" onclick="pickImage(this)" title="Click to upload member photo">
+                <span style="font-size:38px; font-weight:800; color:var(--navy);">${initials}</span>
+                <span style="font-size:11px; color:var(--teal); margin-top:4px;">[Click to Add Photo]</span>
+              </div>
+              <h3 style="font-size:21px; color:var(--navy); margin-bottom:10px;">${name}</h3>
+              <div class="soft-card" style="width:100%; padding:10px 12px; font-size:13.5px; font-weight:700; color:var(--teal); margin-bottom:14px;">
+                ${designations.join("<br/>")}
+              </div>
+              <div style="width:100%; background:var(--navy); color:#fff; border-radius:12px; padding:14px; margin-top:auto; font-size:14.5px; line-height:1.4;">
+                <div style="color:var(--cyan); font-weight:800; margin-bottom:4px;">Primary Focus</div>
+                ${focus}
+              </div>
+            </div>
+            <div>
+              <h3 class="anim-fade" style="font-size:20px; color:var(--navy); margin-bottom:10px;">Key Responsibilities</h3>
+              <div class="resp-list">
+                ${resps.map((r, i) => `
+                  <div class="resp-row anim-appear" style="--d:${0.1 + i * 0.07}s;">
+                    <div class="num-pill" style="background:${i % 2 === 0 ? "var(--navy)" : "var(--teal)"}">${String(i + 1).padStart(2, "0")}</div>
+                    <span>${r}</span>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+        `)
+      };
+    }
+
+    function memberSkillsSlide(num, shortName, skillGroups, contributions, note) {
+      const pos4 = [
+        { x: 25, y: 55 }, { x: 325, y: 55 }, { x: 25, y: 315 }, { x: 325, y: 315 }
+      ];
+      const pos7 = [
+        { x: 185, y: 12 }, { x: 345, y: 78 }, { x: 358, y: 235 },
+        { x: 265, y: 358 }, { x: 95, y: 358 }, { x: 8, y: 235 }, { x: 22, y: 78 }
+      ];
+      const coords = contributions.length <= 4 ? pos4 : pos7;
+      const bSize = contributions.length <= 4 ? 154 : 132;
+      const bColors = ["var(--teal)", "var(--cyan)", "var(--white)", "var(--light-teal)", "var(--teal)", "var(--cyan)", "var(--white)"];
+
+      return {
+        title: `${shortName}: Technical Skills & Expertise`,
+        notes: note,
+        html: chrome(num, `${shortName}: Technical Skills & Expertise`, "Skills, Tools & Project Contributions", `
+          <div class="skills-layout">
+            <div style="display:flex; flex-direction:column; gap:14px;">
+              <h3 class="anim-fade" style="font-size:20px; color:var(--navy);">Technical Skills & Tools</h3>
+              ${skillGroups.map((g, i) => `
+                <div class="card anim-appear" style="--d:${0.1 + i * 0.1}s; padding:16px 18px; display:flex; align-items:center; gap:16px; flex:1;">
+                  <div class="circle anim-zoom" style="width:52px; height:52px; background:${i % 2 === 0 ? "var(--navy)" : "var(--teal)"}; color:#fff; font-weight:800; font-size:16px; flex-shrink:0;">
+                    0${i + 1}
+                  </div>
+                  <div>
+                    <div style="font-weight:800; font-size:17px; color:var(--navy); margin-bottom:4px;">${g[0]}</div>
+                    <div style="font-size:16px; color:var(--text);">${g[1].join("  •  ")}</div>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+            <div class="soft-card" style="padding:16px; position:relative; overflow:hidden;">
+              <h3 class="anim-fade" style="font-size:20px; color:var(--navy); text-align:center;">Project Contributions</h3>
+              <div class="hub-box">
+                <div class="circle anim-zoom" style="position:absolute; left:172px; top:165px; width:176px; height:176px; background:var(--navy); border:3px solid var(--cyan); color:#fff; font-weight:800; font-size:17px; z-index:2;">
+                  ${shortName}<br/>Core Focus
+                </div>
+                ${contributions.map((c, i) => {
+                  const bg = bColors[i % bColors.length];
+                  const fg = bg === "var(--teal)" ? "#fff" : "var(--navy)";
+                  return `
+                    <div class="circle anim-zoom" style="--d:${0.16 + i * 0.08}s; position:absolute; left:${coords[i].x}px; top:${coords[i].y}px; width:${bSize}px; height:${bSize}px; background:${bg}; border:2px solid var(--teal); color:${fg}; font-weight:700; font-size:${contributions.length <= 4 ? 14 : 12.5}px; padding:10px; line-height:1.25;">
+                      ${c}
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+          </div>
+        `)
+      };
+    }
+
+    // =========================================================================
+    // ALL 25 SLIDES DATA
+    // =========================================================================
+    const slides = [
+      // SLIDE 1
+      {
+        title: "Title Slide – FORSKO",
+        notes: "Good morning/afternoon respected Principal, Head of Department, our Project Guide Mrs. Rupali P. Pundkar, faculty members, and friends. Today we present our B.Sc. Computer Science academic project: FORSKO – A Digital Learning Portal for B.Sc. Computer Science Students, accessible at https://www.forsko.in/.",
+        html: `
+          <div class="bg-bubble" style="width:210px;height:210px;background:var(--light-teal);top:-65px;left:-65px;opacity:0.7;"></div>
+          <div class="bg-bubble" style="width:190px;height:190px;background:var(--light-teal);bottom:-60px;right:-40px;opacity:0.7;"></div>
+          <div class="bg-bubble" style="width:130px;height:130px;background:var(--cyan);top:-35px;right:15px;opacity:0.5;"></div>
+          <div class="s1-layout" style="position:relative; z-index:2; height:100%;">
+            <div class="s1-orb-wrap">
+              <div class="s1-orb anim-zoom" style="--d:0.2s; width:108px;height:108px;background:var(--teal);left:25px;top:40px;"></div>
+              <div class="s1-orb anim-zoom" style="--d:0.3s; width:96px;height:96px;background:var(--cyan);left:355px;top:25px;"></div>
+              <div class="s1-orb anim-zoom" style="--d:0.35s; width:122px;height:122px;background:var(--light-teal);border:2px solid var(--teal);left:365px;top:315px;"></div>
+              <div class="s1-orb anim-zoom" style="--d:0.4s; width:92px;height:92px;background:var(--cyan);left:25px;top:355px;"></div>
+              <div class="s1-orb anim-zoom" style="--d:0.45s; width:74px;height:74px;background:var(--navy);left:190px;top:415px;"></div>
+              <div class="circle s1-center anim-zoom" style="--d:0.05s;">
+                <div class="display" style="font-size:48px; font-weight:900; letter-spacing:1.5px;">FORSKO</div>
+                <div style="font-size:17px; color:var(--cyan); margin-top:8px; font-weight:600;">Digital Learning Portal</div>
+              </div>
+            </div>
+            <div>
+              <div class="anim-fade" style="display:inline-block; background:var(--teal); color:#fff; padding:8px 18px; border-radius:30px; font-weight:800; font-size:13px; letter-spacing:0.6px; margin-bottom:16px;">
+                PROJECT PRESENTATION  •  B.Sc. COMPUTER SCIENCE
+              </div>
+              <h1 class="anim-fade" style="--d:0.12s; font-size:35px; color:var(--navy); line-height:1.2; margin-bottom:22px;">
+                A Digital Learning Portal for B.Sc. Computer Science Students
+              </h1>
+              <div class="card anim-appear" style="--d:0.22s; padding:18px 24px;">
+                <div class="s1-info-row"><span class="s1-label">Presented By:</span><span><strong>Abdul Shahid Abdul Shakil & Team</strong></span></div>
+                <div class="s1-info-row"><span class="s1-label">Project Guide:</span><span>Mrs. Rupali P. Pundkar</span></div>
+                <div class="s1-info-row"><span class="s1-label">Department:</span><span>Department of Computer Science</span></div>
+                <div class="s1-info-row"><span class="s1-label">College:</span><span>Shri Shivaji College of Arts, Commerce & Science, Akola</span></div>
+                <div class="s1-info-row"><span class="s1-label">University:</span><span>Sant Gadge Baba Amravati University, Amravati</span></div>
+                <div class="s1-info-row"><span class="s1-label">Academic Year:</span><span>2026–2027</span></div>
+                <div class="s1-info-row"><span class="s1-label">Website:</span><span style="color:var(--teal); font-weight:700;">https://www.forsko.in/</span></div>
+              </div>
+            </div>
+          </div>
+        `
+      },
+
+      // SLIDE 2
+      {
+        title: "Table of Contents",
+        notes: "Here is our 17-topic presentation roadmap covering the introduction, our four core team members and their individual contributions, project details, architecture, workflow, implementation, results, and the future FORSKO AI Hub.",
+        html: chrome(2, "Table of Contents", "17-Point Presentation Roadmap (Click any topic to jump)", `
+          <div class="toc-grid">
+            ${[
+              [1, "Introduction to FORSKO", 2],
+              [2, "Our Core Team", 3],
+              [3, "Individual Team Contributions", 4],
+              [4, "Problem Statement", 12],
+              [5, "Project Objectives", 13],
+              [6, "Proposed Solution", 14],
+              [7, "Scope of the Project", 15],
+              [8, "Technologies Used", 16],
+              [9, "System Architecture", 17],
+              [10, "Website Modules & Features", 18],
+              [11, "System Workflow", 19],
+              [12, "Website Implementation", 20],
+              [13, "Results & Discussion", 21],
+              [14, "Future Scope – FORSKO AI Hub", 22],
+              [15, "Limitations & Future Improvements", 23],
+              [16, "Conclusion", 24],
+              [17, "References & Acknowledgement", 24]
+            ].map(([n, label, target], i) => {
+              const bg = i % 3 === 0 ? "var(--navy)" : (i % 3 === 1 ? "var(--teal)" : "var(--cyan)");
+              const fg = i % 3 === 2 ? "var(--navy)" : "#fff";
+              return `
+                <div class="toc-item anim-appear" style="--d:${0.04 + i * 0.03}s" onclick="goSlide(${target})">
+                  <div class="toc-num anim-zoom" style="background:${bg}; color:${fg};">${String(n).padStart(2, "0")}</div>
+                  <span style="font-weight:700; font-size:15px;">${label}</span>
+                </div>
+              `;
+            }).join("")}
+            <div class="circle anim-zoom" style="--d:0.5s; width:82px; height:82px; background:var(--navy); border:2.5px solid var(--cyan); color:#fff; font-weight:800; font-size:13px; margin:auto;">
+              17<br/>Topics
+            </div>
+          </div>
+        `)
+      },
+
+      // SLIDE 3
+      {
+        title: "Introduction to FORSKO",
+        notes: "FORSKO is a digital academic learning portal built specifically for B.Sc. Computer Science students. It centralizes syllabus, notes, previous year question papers, question banks, and practical resources by year and semester at https://www.forsko.in/.",
+        html: chrome(3, "Introduction to FORSKO", "Centralized Academic Learning Portal", `
+          <div style="display:grid; grid-template-columns:510px 1fr; gap:26px; height:100%;">
+            <div class="soft-card" style="position:relative; padding:20px;">
+              <div class="circle anim-zoom" style="position:absolute; left:165px; top:165px; width:180px; height:180px; background:var(--navy); border:4px solid var(--cyan); color:#fff; z-index:2;">
+                <div class="display" style="font-size:28px; font-weight:900;">FORSKO</div>
+                <div style="font-size:13px; color:var(--cyan);">forsko.in</div>
+              </div>
+              <div class="circle anim-zoom" style="--d:0.15s; position:absolute; left:198px; top:20px; width:114px; height:114px; background:var(--teal); color:#fff; font-weight:700; font-size:15px;">Notes</div>
+              <div class="circle anim-zoom" style="--d:0.22s; position:absolute; left:362px; top:112px; width:116px; height:116px; background:var(--cyan); color:var(--navy); font-weight:800; font-size:15px;">Syllabus</div>
+              <div class="circle anim-zoom" style="--d:0.28s; position:absolute; left:340px; top:340px; width:118px; height:118px; background:var(--white); border:2px solid var(--teal); color:var(--navy); font-weight:800; font-size:15px;">PYQs</div>
+              <div class="circle anim-zoom" style="--d:0.34s; position:absolute; left:52px; top:340px; width:122px; height:122px; background:var(--light-teal); border:2px solid var(--teal); color:var(--navy); font-weight:800; font-size:14px;">Question<br/>Banks</div>
+              <div class="circle anim-zoom" style="--d:0.4s; position:absolute; left:30px; top:112px; width:116px; height:116px; background:var(--teal); color:#fff; font-weight:700; font-size:15px;">Practicals</div>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:16px;">
+              <div class="card" style="padding:24px 26px; flex:1; display:flex; flex-direction:column; justify-content:center; gap:16px;">
+                ${[
+                  "FORSKO is a digital academic learning portal designed for B.Sc. Computer Science students.",
+                  "Provides centralized access to academic resources.",
+                  "Organizes learning materials according to academic year and semester.",
+                  "Includes notes, syllabus, previous year question papers, question banks and practical resources.",
+                  "Aims to make academic preparation more convenient and structured."
+                ].map((pt, i) => `
+                  <div class="anim-appear" style="--d:${0.12 + i * 0.08}s; display:flex; gap:12px; align-items:flex-start; font-size:18.5px; line-height:1.4;">
+                    <span style="color:var(--teal); font-weight:900; font-size:20px;">●</span>
+                    <span>${pt}</span>
+                  </div>
+                `).join("")}
+              </div>
+              <div class="anim-fade" style="background:var(--navy); border:2px solid var(--cyan); border-radius:40px; padding:14px 24px; color:#fff; text-align:center; font-size:19px; font-weight:800;">
+                Official Website: <span style="color:var(--cyan);">https://www.forsko.in/</span>
+              </div>
+            </div>
+          </div>
+        `)
+      },
+
+      // SLIDE 4
+      {
+        title: "Our Core Team",
+        notes: "Meet our four core team members. Each member will personally present their dedicated work and technical skills slides next.",
+        html: chrome(4, "Our Core Team", "Four-Member B.Sc. Computer Science Project Team", `
+          <div class="grid-4">
+            ${[
+              ["AS", "Abdul Shahid Abdul Shakil", "Founder & Lead Developer", "var(--navy)"],
+              ["MF", "Mohammad Faizan Mohammad Akbar", "Co-Founder & Hardware Support Lead", "var(--teal)"],
+              ["MS", "Mohammad Saquib Shaikh Chand", "Content & Resource Manager", "var(--navy)"],
+              ["SK", "Shaikh Khizar Shaikh Javed", "Website Analyst & Academic Resource Reviewer", "var(--teal)"]
+            ].map(([init, name, role, col], i) => `
+              <div class="card anim-appear" style="--d:${0.1 + i * 0.1}s; overflow:hidden; display:flex; flex-direction:column; align-items:center; text-align:center; padding:0 16px 18px;">
+                <div style="width:calc(100% + 32px); height:14px; background:${col}; margin-bottom:24px;"></div>
+                <div class="photo-circle uploadable anim-zoom" style="--d:${0.18 + i * 0.1}s; width:164px; height:164px; border-color:${col};" onclick="pickImage(this)" title="Click to add photo">
+                  <span style="font-size:40px; font-weight:900; color:var(--navy);">${init}</span>
+                  <span style="font-size:11px; color:var(--teal);">[Click to Add Photo]</span>
+                </div>
+                <h3 style="font-size:20px; color:var(--navy); margin:10px 0 14px; line-height:1.25;">${name}</h3>
+                <div class="soft-card" style="width:100%; padding:14px 12px; font-size:14.5px; font-weight:700; color:var(--teal); line-height:1.35;">
+                  ${role}
+                </div>
+                <div style="margin-top:auto; font-size:12.5px; color:var(--text);">B.Sc. Computer Science</div>
+              </div>
+            `).join("")}
+          </div>
+        `)
+      },
+
+      // SLIDES 5–12: INDIVIDUAL TEAM CONTRIBUTIONS
+      memberWorkSlide(5, "Abdul Shahid Abdul Shakil",
+        ["Founder & Lead Developer | Content & Resource Maker", "Academic Planner | Website Analyst"],
+        [
+          "Leading the overall development and direction of FORSKO.",
+          "Planning the structure and architecture of the academic platform.",
+          "Working on website development and implementation.",
+          "Designing the user interface and user experience.",
+          "Planning and organizing academic resources.",
+          "Creating academic content, PYQs and question banks.",
+          "Analyzing the website and identifying improvement opportunities."
+        ],
+        "Overall platform development, planning and management.", "AS",
+        "[Presented personally by Abdul Shahid Abdul Shakil] Hello everyone, I am Abdul Shahid Abdul Shakil, Founder & Lead Developer of FORSKO. I led the platform's development, architecture planning, UI/UX design, resource organization, PYQ & question bank creation, and continuous website analysis."
+      ),
+
+      memberSkillsSlide(6, "Abdul Shahid",
+        [
+          ["Programming", ["C / C++", "Java", "Python", "JavaScript"]],
+          ["Web Development", ["HTML", "CSS"]],
+          ["Database & Tools", ["SQL", "GitHub", "Google Workspace"]]
+        ],
+        ["Platform<br/>Development", "UI/UX &<br/>Experience", "Academic Platform<br/>Architecture", "Academic Portal<br/>Planning", "Content &<br/>Resource Creation", "PYQs &<br/>Question Banks", "Website<br/>Analysis"],
+        "[Presented personally by Abdul Shahid Abdul Shakil] My technical skills include C/C++, Java, Python, JavaScript, HTML, CSS, SQL, GitHub, and Google Workspace—which I applied across platform development, UI/UX, architecture planning, content creation, and website analysis."
+      ),
+
+      memberWorkSlide(7, "Mohammad Faizan Mohammad Akbar",
+        ["Co-Founder", "Hardware & Technical Support Lead"],
+        [
+          "Contributing as Co-Founder of FORSKO.",
+          "Managing technical and hardware-related resources.",
+          "Supporting computer hardware learning materials.",
+          "Helping verify technical and hardware-related content.",
+          "Supporting computer fundamentals learning resources.",
+          "Focusing on hardware concepts and troubleshooting topics.",
+          "Contributing to improvements in the student learning experience."
+        ],
+        "Computer hardware, technical resources and support.", "MF",
+        "[Presented personally by Mohammad Faizan Mohammad Akbar] Hello everyone, I am Mohammad Faizan Mohammad Akbar, Co-Founder and Hardware & Technical Support Lead. I manage technical and hardware-related learning resources, verify hardware content, support computer fundamentals materials, and focus on hardware troubleshooting topics."
+      ),
+
+      memberSkillsSlide(8, "Faizan",
+        [
+          ["Programming", ["C / C++"]],
+          ["Web Development", ["Basic Web Development", "HTML / CSS"]],
+          ["Technical Knowledge", ["Computer Hardware", "Hardware Troubleshooting", "Computer Networks", "SQL"]]
+        ],
+        ["Technical Content<br/>Verification", "Hardware<br/>Support", "User Experience<br/>Improvement", "Computer<br/>Fundamentals Support"],
+        "[Presented personally by Mohammad Faizan Mohammad Akbar] My skills include C/C++, HTML/CSS, Computer Hardware, Hardware Troubleshooting, Computer Networks, and SQL, supporting technical content verification, hardware support, fundamentals, and UX improvements."
+      ),
+
+      memberWorkSlide(9, "Mohammad Saquib Shaikh Chand",
+        ["Content & Resource Manager"],
+        [
+          "Managing and organizing academic content for FORSKO.",
+          "Handling notes and study materials.",
+          "Organizing previous year question papers.",
+          "Managing question banks and practical resources.",
+          "Working with academic notes and infographics.",
+          "Reviewing academic content quality.",
+          "Helping maintain structured learning resources."
+        ],
+        "Academic content management and resource organization.", "MS",
+        "[Presented personally by Mohammad Saquib Shaikh Chand] Hello everyone, I am Mohammad Saquib Shaikh Chand, Content & Resource Manager. I handle notes, study materials, PYQs, question banks, practicals, infographics, and content quality review."
+      ),
+
+      memberSkillsSlide(10, "Saquib",
+        [
+          ["Programming", ["C / C++"]],
+          ["Computer Science", ["Computer Networks", "SQL"]],
+          ["Documentation & Productivity", ["Microsoft Word", "Microsoft Excel", "Resources Documentation"]]
+        ],
+        ["Academic<br/>Resources", "Notes &<br/>Infographics", "Content<br/>Quality", "Academic Content<br/>Review"],
+        "[Presented personally by Mohammad Saquib Shaikh Chand] My skillset covers C/C++, Computer Networks, SQL, Microsoft Word, Excel, and resource documentation—contributing directly to academic resources, notes, infographics, and content quality."
+      ),
+
+      memberWorkSlide(11, "Shaikh Khizar Shaikh Javed",
+        ["Website Analyst & Academic Resource Reviewer"],
+        [
+          "Analyzing the FORSKO website and its structure.",
+          "Reviewing academic resources.",
+          "Checking resource accuracy and organization.",
+          "Evaluating website usability.",
+          "Identifying possible improvements in user experience.",
+          "Supporting academic content review.",
+          "Helping improve resource accessibility and presentation."
+        ],
+        "Website analysis, resource verification and usability improvement.", "SK",
+        "[Presented personally by Shaikh Khizar Shaikh Javed] Hello everyone, I am Shaikh Khizar Shaikh Javed, Website Analyst & Academic Resource Reviewer. I analyze the website structure, evaluate usability, verify resource accuracy, and help improve accessibility."
+      ),
+
+      memberSkillsSlide(12, "Khizar",
+        [
+          ["Programming", ["C / C++"]],
+          ["Database", ["SQL"]],
+          ["Documentation", ["Microsoft Word", "Microsoft Excel", "Google Workspace"]],
+          ["Design & Development Tools", ["Canva", "Visual Studio Code"]]
+        ],
+        ["Website<br/>Analysis", "Resource<br/>Verification", "User Experience<br/>Improvement", "Academic Content<br/>Review"],
+        "[Presented personally by Shaikh Khizar Shaikh Javed] My skills span C/C++, SQL, Microsoft Word, Excel, Google Workspace, Canva, and Visual Studio Code—applied toward website analysis, resource verification, UX improvement, and content review."
+      ),
+
+      // SLIDE 13: PROBLEM STATEMENT
+      {
+        title: "Problem Statement",
+        notes: "Students often deal with scattered study materials, time-consuming searches, difficulty finding semester-wise resources and PYQs, and unorganized exam preparation—creating a clear need for a centralized learning portal.",
+        html: chrome(13, "Problem Statement", "Challenges Faced by Students", `
+          <div style="display:grid; grid-template-columns:1fr 395px; gap:24px; height:100%;">
+            <div style="display:flex; flex-direction:column; gap:11px; justify-content:center;">
+              ${[
+                "Academic resources scattered across different sources.",
+                "Finding relevant study material can be time-consuming.",
+                "Difficulty locating semester-wise resources.",
+                "Previous year question papers and question banks may not be easily accessible.",
+                "Need for a centralized academic resource platform.",
+                "Unorganized resources can make exam preparation less convenient."
+              ].map((p, i) => `
+                <div class="card anim-appear" style="--d:${0.08 + i * 0.08}s; padding:14px 18px; display:flex; align-items:center; gap:14px; font-size:18px;">
+                  <div class="circle anim-zoom" style="width:40px;height:40px;background:${i % 2 === 0 ? "var(--navy)" : "var(--teal)"};color:#fff;font-weight:900;font-size:18px;flex-shrink:0;">!</div>
+                  <span>${p}</span>
+                </div>
+              `).join("")}
+            </div>
+            <div class="soft-card" style="position:relative; padding:20px;">
+              <div class="circle anim-zoom" style="--d:0.25s; position:absolute; left:22px; top:20px; width:100px; height:100px; background:var(--cyan); color:var(--navy); font-weight:800; font-size:13px;">Centralized</div>
+              <div class="circle anim-zoom" style="--d:0.15s; position:absolute; left:65px; top:115px; width:265px; height:265px; background:var(--navy); border:4px solid var(--cyan); color:#fff; padding:22px;">
+                <div class="display" style="font-size:21px; font-weight:800; color:var(--cyan); margin-bottom:10px;">Project Need</div>
+                <div style="font-size:18px; line-height:1.4; font-weight:600;">A structured and accessible academic learning portal.</div>
+              </div>
+              <div class="circle anim-zoom" style="--d:0.35s; position:absolute; right:22px; bottom:24px; width:106px; height:106px; background:var(--teal); color:#fff; font-weight:800; font-size:13px;">Semester<br/>Wise</div>
+            </div>
+          </div>
+        `)
+      },
+
+      // SLIDE 14: PROJECT OBJECTIVES
+      {
+        title: "Project Objectives",
+        notes: "Our seven project objectives focus on centralizing academic resources, organizing by year and semester, simplifying access with a user-friendly UI, and building a scalable base for future growth.",
+        html: chrome(14, "Project Objectives", "Core Goals of FORSKO", `
+          <div class="grid-2" style="gap:16px 22px; align-content:center;">
+            ${[
+              "Develop a centralized academic resource platform.",
+              "Organize resources according to academic year and semester.",
+              "Provide convenient access to available study materials.",
+              "Support students in academic preparation.",
+              "Provide a simple and user-friendly interface.",
+              "Organize different types of academic resources in one place.",
+              "Create a foundation for future educational features and expansion."
+            ].map((obj, i) => `
+              <div class="card anim-appear" style="--d:${0.08 + i * 0.08}s; padding:18px 20px; display:flex; align-items:center; gap:16px;">
+                <div class="circle anim-zoom" style="width:54px;height:54px;background:${i % 2 === 0 ? "var(--navy)" : "var(--teal)"};border:2px solid var(--cyan);color:#fff;font-weight:800;font-size:18px;flex-shrink:0;">
+                  0${i + 1}
+                </div>
+                <div style="font-size:18.5px; line-height:1.35;">${obj}</div>
+              </div>
+            `).join("")}
+            <div class="anim-zoom" style="--d:0.65s; background:var(--navy); border:2.5px solid var(--cyan); border-radius:14px; color:#fff; display:flex; align-items:center; justify-content:center; text-align:center; padding:18px; font-size:18px; font-weight:800; box-shadow:var(--shadow);">
+              Student-Centric Academic Portal  •  Structured, Simple & Scalable
+            </div>
+          </div>
+        `)
+      },
+
+      // SLIDE 15: PROPOSED SOLUTION
+      {
+        title: "Proposed Solution",
+        notes: "FORSKO provides a unified website with year-and-semester organization, category separation, PDF-based resource access, dynamic updates, and a direct 4-step navigation flow: Select Academic Resource -> Select Year -> Select Semester -> Access Available Academic Material.",
+        html: chrome(15, "Proposed Solution", "FORSKO Centralized Digital Academic Platform", `
+          <div class="grid-3" style="margin-bottom:20px;">
+            ${[
+              ["Single Unified Website", "A single website for accessing academic resources."],
+              ["Year & Semester Structure", "Organized academic material by year and semester."],
+              ["Dedicated Categories", "Separate categories for different resource types."],
+              ["Easy Navigation", "Easy website navigation designed for students."],
+              ["PDF-Based Access", "PDF-based access to available learning materials."],
+              ["Dynamic Interaction", "Dynamic information and interaction features."]
+            ].map(([h, d], i) => `
+              <div class="card anim-appear" style="--d:${0.08 + i * 0.07}s; padding:16px 18px; display:flex; gap:12px; align-items:flex-start;">
+                <div class="circle anim-zoom" style="width:40px;height:40px;background:${i % 2 === 0 ? "var(--navy)" : "var(--teal)"};color:#fff;font-weight:900;font-size:17px;flex-shrink:0;">✓</div>
+                <div>
+                  <div style="font-weight:800; color:var(--navy); font-size:16.5px; margin-bottom:4px;">${h}</div>
+                  <div style="font-size:15px; line-height:1.35;">${d}</div>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+          <div class="soft-card anim-fade" style="--d:0.4s; padding:18px 24px; border:2px solid var(--cyan); flex:1; display:flex; flex-direction:column; justify-content:center;">
+            <div style="text-align:center; font-weight:800; font-size:18px; color:var(--navy); margin-bottom:16px;">Streamlined Website Navigation Flow</div>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              ${["Select Academic Resource", "Select Year", "Select Semester", "Access Available Academic Material"].map((st, idx) => `
+                <div class="anim-zoom" style="--d:${0.2 + idx * 0.12}s; flex:1; background:${idx === 0 || idx === 3 ? "var(--navy)" : "var(--teal)"}; border:2px solid var(--cyan); color:#fff; border-radius:45px; padding:22px 14px; text-align:center; font-weight:800; font-size:16px; box-shadow:var(--shadow);">
+                  ${st}
+                </div>
+                ${idx < 3 ? arrowSVG : ""}
+              `).join("")}
+            </div>
+          </div>
+        `)
+      },
+
+      // SLIDE 16: SCOPE OF THE PROJECT
+      {
+        title: "Scope of the Project",
+        notes: "Currently, FORSKO serves B.Sc. Computer Science students via browser-based semester-wise resources. Future scope includes AI-powered learning support, interactive tools, more courses/institutions, personalization, and advanced resource management.",
+        html: chrome(16, "Scope of the Project", "Current Scope vs. Future Scope", `
+          <div class="grid-2">
+            <div class="card anim-appear" style="overflow:hidden; display:flex; flex-direction:column;">
+              <div style="background:var(--navy); color:#fff; padding:16px 22px; font-weight:800; font-size:21px;">Current Scope (Implemented)</div>
+              <div style="padding:22px 26px; display:flex; flex-direction:column; gap:14px; font-size:18.5px;">
+                ${[
+                  "Designed for B.Sc. Computer Science students.",
+                  "Provides access to academic resources.",
+                  "Covers syllabus and study materials.",
+                  "Includes previous year question papers.",
+                  "Provides question banks and practical resources.",
+                  "Supports semester-wise resource organization.",
+                  "Accessible through a web browser."
+                ].map(x => `<div><span style="color:var(--teal); font-weight:900;">●</span> &nbsp;${x}</div>`).join("")}
+              </div>
+            </div>
+            <div class="card anim-appear" style="--d:0.2s; overflow:hidden; display:flex; flex-direction:column; border-color:var(--cyan);">
+              <div style="background:var(--teal); color:#fff; padding:16px 22px; font-weight:800; font-size:21px;">Future Scope (Planned Expansion)</div>
+              <div style="padding:22px 26px; display:flex; flex-direction:column; gap:18px; font-size:19px; flex:1;">
+                ${[
+                  "AI-powered learning support.",
+                  "Interactive learning features.",
+                  "More academic courses and institutions.",
+                  "Personalized student experience.",
+                  "Advanced academic resource management."
+                ].map(x => `<div><span style="color:var(--cyan); font-weight:900;">●</span> &nbsp;${x}</div>`).join("")}
+                <div class="soft-card" style="margin-top:auto; padding:14px; text-align:center; font-weight:800; color:var(--navy); font-size:15px;">
+                  Scalable Foundation for AI Hub & Multi-Course Expansion
+                </div>
+              </div>
+            </div>
+          </div>
+        `)
+      },
+
+      // SLIDE 17: TECHNOLOGIES USED
+      {
+        title: "Technologies Used",
+        notes: "FORSKO uses HTML5, CSS3, JavaScript, and Font Awesome on the frontend, Supabase for academic PDF storage, Firebase for dynamic information and interactions, and VS Code, GitHub, and Google Workspace for development.",
+        html: chrome(17, "Technologies Used", "Frontend, Backend Services & Development Support", `
+          <div class="grid-2">
+            <div class="card anim-fade" style="overflow:hidden; display:flex; flex-direction:column;">
+              <div style="background:var(--navy); color:#fff; padding:14px 20px; font-weight:800; font-size:19px;">Frontend Technologies</div>
+              <div style="padding:22px; display:grid; grid-template-columns:1fr 1fr; gap:20px; flex:1; align-items:center;">
+                ${[
+                  ["</>", "HTML5", "Website structure.", "var(--navy)", "#fff"],
+                  ["{ }", "CSS3", "Styling and visual design.", "var(--teal)", "#fff"],
+                  ["JS", "JavaScript", "Website functionality.", "var(--cyan)", "var(--navy)"],
+                  ["FA", "Font Awesome", "Icons and visual elements.", "var(--navy)", "#fff"]
+                ].map(([sym, name, desc, bg, fg], i) => `
+                  <div style="text-align:center;">
+                    <div class="circle anim-zoom" style="--d:${0.1 + i * 0.1}s; width:96px; height:96px; background:${bg}; color:${fg}; font-weight:900; font-size:26px; margin:0 auto 10px; border:3px solid var(--light-teal);">${sym}</div>
+                    <div style="font-weight:800; font-size:17px; color:var(--navy);">${name}</div>
+                    <div style="font-size:14px;">${desc}</div>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:18px;">
+              <div class="card anim-fade" style="--d:0.15s; overflow:hidden; flex:1; display:flex; flex-direction:column;">
+                <div style="background:var(--teal); color:#fff; padding:13px 20px; font-weight:800; font-size:18px;">Backend Services & Storage</div>
+                <div style="padding:18px 22px; display:grid; grid-template-columns:1fr 1fr; gap:18px; align-items:center; flex:1;">
+                  <div style="text-align:center;">
+                    <div class="circle anim-zoom" style="width:94px;height:94px;background:var(--navy);color:#fff;font-weight:900;font-size:24px;margin:0 auto 8px;border:3px solid var(--cyan);">SB</div>
+                    <div style="font-weight:800;font-size:17px;color:var(--navy);">Supabase</div>
+                    <div style="font-size:13.5px;">Storage and access for academic PDF resources.</div>
+                  </div>
+                  <div style="text-align:center;">
+                    <div class="circle anim-zoom" style="--d:0.25s; width:94px;height:94px;background:var(--cyan);color:var(--navy);font-weight:900;font-size:24px;margin:0 auto 8px;border:3px solid var(--teal);">FB</div>
+                    <div style="font-weight:800;font-size:17px;color:var(--navy);">Firebase</div>
+                    <div style="font-size:13.5px;">Dynamic information and interactive website features.</div>
+                  </div>
+                </div>
+              </div>
+              <div class="soft-card anim-fade" style="--d:0.25s; overflow:hidden;">
+                <div style="background:var(--navy); color:#fff; padding:11px 20px; font-weight:800; font-size:17px;">Development Support</div>
+                <div style="padding:16px 22px; display:flex; justify-content:space-around;">
+                  ${[["VS", "Visual Studio Code"], ["GH", "GitHub"], ["GW", "Google Workspace"]].map(([s, n], i) => `
+                    <div style="text-align:center;">
+                      <div class="circle anim-zoom" style="--d:${0.2 + i * 0.1}s; width:74px;height:74px;background:var(--teal);color:#fff;font-weight:900;font-size:18px;margin:0 auto 6px;border:2px solid var(--cyan);">${s}</div>
+                      <div style="font-weight:700;font-size:13.5px;color:var(--navy);">${n}</div>
+                    </div>
+                  `).join("")}
+                </div>
+              </div>
+            </div>
+          </div>
+        `)
+      },
+
+      // SLIDE 18: SYSTEM ARCHITECTURE
+      {
+        title: "System Architecture",
+        notes: "Users access FORSKO via a Web Browser, loading the HTML5/CSS3/JS Frontend. Backend calls branch into Supabase for PDF storage/access and Firebase for dynamic info like likes, comments, notices, and exam schedule updates.",
+        html: chrome(18, "System Architecture", "Users → Browser → Frontend → Backend Services", `
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex:1; margin-top:6px;">
+            <div class="card anim-appear" style="width:190px; height:255px; padding:18px; text-align:center; border:2px solid var(--navy); display:flex; flex-direction:column; align-items:center; justify-content:center;">
+              <div class="circle anim-zoom" style="width:74px;height:74px;background:var(--navy);color:#fff;font-weight:900;font-size:22px;margin-bottom:12px;">U</div>
+              <div style="font-weight:800;font-size:17px;color:var(--navy);margin-bottom:6px;">1. USERS</div>
+              <div style="font-size:14px;">Students and website visitors.</div>
+            </div>
+            ${arrowSVG}
+            <div class="card anim-appear" style="--d:0.15s; width:200px; height:255px; padding:18px; text-align:center; border:2px solid var(--teal); display:flex; flex-direction:column; align-items:center; justify-content:center;">
+              <div class="circle anim-zoom" style="--d:0.2s; width:74px;height:74px;background:var(--teal);color:#fff;font-weight:900;font-size:20px;margin-bottom:12px;">WB</div>
+              <div style="font-weight:800;font-size:16px;color:var(--navy);margin-bottom:6px;">2. WEB BROWSER</div>
+              <div style="font-size:14px;">Accesses the FORSKO website.</div>
+            </div>
+            ${arrowSVG}
+            <div class="soft-card anim-appear" style="--d:0.25s; width:225px; height:300px; padding:18px; text-align:center; border:2.5px solid var(--navy); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;">
+              <div class="circle anim-zoom" style="--d:0.3s; width:72px;height:72px;background:var(--cyan);color:var(--navy);font-weight:900;font-size:20px;">&lt;/&gt;</div>
+              <div style="font-weight:800;font-size:17px;color:var(--navy);">3. FRONTEND</div>
+              ${["HTML5", "CSS3", "JavaScript"].map(t => `<div style="background:#fff;border:1.5px solid var(--teal);border-radius:20px;padding:6px 18px;width:155px;font-weight:700;font-size:14px;color:var(--navy);">${t}</div>`).join("")}
+            </div>
+            <div style="display:flex; flex-direction:column; justify-content:space-between; height:290px; padding:45px 0;">
+              ${arrowSVG}
+              ${arrowSVG}
+            </div>
+            <div style="flex:1; display:flex; flex-direction:column; gap:16px;">
+              <div class="card anim-appear" style="--d:0.35s; padding:16px 20px; border:2px solid var(--navy);">
+                <div style="display:flex; align-items:center; gap:12px; margin-bottom:8px;">
+                  <div class="circle anim-zoom" style="width:52px;height:52px;background:var(--navy);color:#fff;font-weight:900;font-size:17px;">SB</div>
+                  <div style="font-weight:800;font-size:18px;color:var(--navy);">4. SUPABASE</div>
+                </div>
+                <div style="font-size:15px;">• Academic PDF storage and access.</div>
+              </div>
+              <div class="card anim-appear" style="--d:0.45s; padding:16px 20px; border:2px solid var(--teal);">
+                <div style="display:flex; align-items:center; gap:12px; margin-bottom:8px;">
+                  <div class="circle anim-zoom" style="width:52px;height:52px;background:var(--cyan);color:var(--navy);font-weight:900;font-size:17px;">FB</div>
+                  <div style="font-weight:800;font-size:18px;color:var(--navy);">5. FIREBASE</div>
+                </div>
+                <div style="font-size:14px; line-height:1.45;">
+                  • Dynamic information &nbsp;• Likes and comments<br/>
+                  • Notices and updates &nbsp;• Exam schedule updates<br/>
+                  • Academic content updates
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="anim-wipe" style="background:var(--navy); color:#fff; border:1.5px solid var(--cyan); border-radius:30px; padding:10px 20px; text-align:center; font-weight:700; font-size:14.5px; margin-top:10px;">
+            System Flow: &nbsp; Users &nbsp;→&nbsp; Web Browser &nbsp;→&nbsp; Frontend &nbsp;→&nbsp; Backend Services (Supabase & Firebase)
+          </div>
+        `)
+      },
+
+      // SLIDE 19: WEBSITE MODULES & FEATURES
+      {
+        title: "Website Modules & Features",
+        notes: "FORSKO includes 9 academic resource modules (Home, Syllabus, Notes, PYQs, Question Banks, Paper Patterns, Sample Papers, Practicals, Generative AI Resources) and 5 additional features (Search, Feedback, Likes & Comments, Notices & Updates, Exam Schedule Updates).",
+        html: chrome(19, "Website Modules & Features", "Circular Module & Feature Dashboard", `
+          <div style="display:grid; grid-template-columns:1fr 350px; gap:22px; height:100%;">
+            <div class="soft-card" style="padding:16px 20px; display:flex; flex-direction:column;">
+              <h3 style="text-align:center; color:var(--navy); font-size:19px; margin-bottom:12px;">Academic Resource Modules</h3>
+              <div class="grid-3" style="flex:1; gap:14px;">
+                ${[
+                  ["⌂", "Home", "var(--navy)", "#fff"],
+                  ["☰", "Syllabus", "var(--teal)", "#fff"],
+                  ["✎", "Notes", "var(--cyan)", "var(--navy)"],
+                  ["📄", "Previous Year Question Papers", "var(--teal)", "#fff"],
+                  ["☑", "Question Banks", "var(--navy)", "#fff"],
+                  ["⊞", "Paper Patterns", "var(--cyan)", "var(--navy)"],
+                  ["◰", "Sample Papers", "var(--navy)", "#fff"],
+                  ["⚙", "Practicals", "var(--teal)", "#fff"],
+                  ["✦", "Generative AI Resources", "var(--cyan)", "var(--navy)"]
+                ].map(([ico, name, bg, fg], i) => `
+                  <div class="card anim-appear" style="--d:${0.06 + i * 0.05}s; padding:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;">
+                    <div class="circle anim-zoom" style="--d:${0.1 + i * 0.05}s; width:56px;height:56px;background:${bg};color:${fg};font-size:22px;font-weight:800;margin-bottom:8px;">${ico}</div>
+                    <div style="font-weight:800; font-size:14px; color:var(--navy); line-height:1.2;">${name}</div>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+            <div class="card" style="overflow:hidden; display:flex; flex-direction:column; border-color:var(--teal);">
+              <div style="background:var(--navy); color:#fff; padding:14px; text-align:center; font-weight:800; font-size:18px;">Additional Features</div>
+              <div style="padding:18px; display:flex; flex-direction:column; gap:14px; flex:1; justify-content:center;">
+                ${[
+                  ["🔍", "Search"],
+                  ["✉", "Feedback"],
+                  ["★", "Likes and Comments"],
+                  ["🔔", "Notices and Updates"],
+                  ["📅", "Exam Schedule Updates"]
+                ].map(([ico, feat], i) => `
+                  <div class="soft-card anim-appear" style="--d:${0.15 + i * 0.08}s; padding:12px 14px; border-radius:40px; border-color:var(--cyan); display:flex; align-items:center; gap:14px;">
+                    <div class="circle anim-zoom" style="width:46px;height:46px;background:${i % 2 === 0 ? "var(--teal)" : "var(--navy)"};color:#fff;font-size:18px;flex-shrink:0;">${ico}</div>
+                    <span style="font-weight:800; font-size:15.5px; color:var(--navy);">${feat}</span>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+        `)
+      },
+
+      // SLIDE 20: SYSTEM WORKFLOW
+      {
+        title: "System Workflow",
+        notes: "Our 5-step workflow: 1. Open the FORSKO website -> 2. Select an Academic Resource -> 3. Select the Academic Year -> 4. Select the Semester -> 5. Access the Available Academic Material.",
+        html: chrome(20, "System Workflow", "5-Step Horizontal Resource Access Flow", `
+          <div style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:44px;">
+            <div style="position:relative; display:flex; align-items:center; justify-content:space-between; padding:20px 6px;">
+              <div class="anim-wipe" style="position:absolute; left:80px; right:80px; top:50%; height:10px; background:var(--light-teal); transform:translateY(-50%); z-index:0;"></div>
+              ${[
+                ["01", "Open the<br/>FORSKO<br/>website", "var(--navy)", "#fff"],
+                ["02", "Select an<br/>Academic<br/>Resource", "var(--teal)", "#fff"],
+                ["03", "Select the<br/>Academic<br/>Year", "var(--cyan)", "var(--navy)"],
+                ["04", "Select the<br/>Semester", "var(--teal)", "#fff"],
+                ["05", "Access the<br/>Available Academic<br/>Material", "var(--navy)", "#fff"]
+              ].map(([n, txt, bg, fg], i) => `
+                <div style="position:relative; z-index:2; display:flex; flex-direction:column; align-items:center;">
+                  <div class="circle anim-zoom" style="--d:${0.1 + i * 0.12}s; width:56px;height:56px;background:#fff;border:3px solid ${bg};color:var(--navy);font-weight:900;font-size:17px;margin-bottom:-24px;z-index:3;">${n}</div>
+                  <div class="circle anim-zoom" style="--d:${0.1 + i * 0.12}s; width:190px;height:190px;background:${bg};border:4px solid #fff;color:${fg};font-weight:800;font-size:16.5px;padding:18px;line-height:1.3;">${txt}</div>
+                </div>
+                ${i < 4 ? `<div class="arrow-right anim-wipe" style="--d:${0.25 + i * 0.1}s; z-index:2;"><svg viewBox="0 0 36 22"><path d="M2 8h22V3l10 8-10 8v-5H2z"/></svg></div>` : ""}
+              `).join("")}
+            </div>
+            <div class="card anim-fade" style="--d:0.6s; padding:18px 24px; text-align:center; font-size:17.5px; font-weight:700; color:var(--navy);">
+              Direct & Minimalist Navigation: Open FORSKO → Academic Resource → Academic Year → Semester → Access Material
+            </div>
+          </div>
+        `)
+      },
+
+      // SLIDE 21: WEBSITE IMPLEMENTATION & SCREENSHOTS
+      {
+        title: "Website Implementation & Screenshots",
+        notes: "Six clearly labeled editable placeholders for actual website screenshots captured from https://www.forsko.in/. Click any box during setup to preview/insert a local screenshot image.",
+        html: chrome(21, "Website Implementation & Screenshots", "Editable Placeholders for Real Screenshots (https://www.forsko.in/) — Click any card to load image", `
+          <div class="grid-3" style="flex:1; gap:18px;">
+            ${[
+              "1. Home Page",
+              "2. Academic Resource Selection",
+              "3. Year and Semester Selection",
+              "4. Notes / Syllabus Page",
+              "5. Question Papers / Question Banks",
+              "6. Practicals / Other Resources"
+            ].map((title, i) => `
+              <div class="card uploadable anim-appear" style="--d:${0.08 + i * 0.08}s; border:2px dashed var(--teal); display:flex; flex-direction:column; overflow:hidden;" onclick="pickImage(this)" title="Click to insert real screenshot">
+                <div style="background:${i % 2 === 0 ? "var(--navy)" : "var(--teal)"}; color:#fff; padding:9px 12px; font-weight:800; font-size:14.5px; text-align:center; z-index:5;">${title}</div>
+                <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:14px; text-align:center;">
+                  <div class="circle" style="width:54px;height:54px;background:var(--soft);border:1.5px solid var(--cyan);color:var(--teal);font-weight:800;font-size:13px;margin-bottom:10px;box-shadow:none;">IMG</div>
+                  <div style="font-size:13.5px; color:var(--teal); font-style:italic;">[ Click to Insert Actual Screenshot ]<br/>https://www.forsko.in/</div>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        `)
+      },
+
+      // SLIDE 22: RESULTS & DISCUSSION
+      {
+        title: "Results & Discussion",
+        notes: "Summarizing our outcomes: we built a web-based academic portal with categorized resources, year/semester navigation, Supabase PDF integration, Firebase dynamic features, and a student-focused UI.",
+        html: chrome(22, "Results & Discussion", "Project Outcomes & Summary", `
+          <div style="display:grid; grid-template-columns:1fr 395px; gap:24px; height:100%;">
+            <div style="display:flex; flex-direction:column; gap:10px; justify-content:center;">
+              ${[
+                "Developed a web-based academic learning portal.",
+                "Organized available academic resources into categories.",
+                "Implemented year-wise and semester-wise navigation.",
+                "Integrated Supabase for academic PDF resources.",
+                "Integrated Firebase for dynamic information and interactions.",
+                "Created a student-focused interface.",
+                "Established a foundation for future platform expansion."
+              ].map((o, i) => `
+                <div class="card anim-appear" style="--d:${0.08 + i * 0.07}s; padding:12px 18px; display:flex; align-items:center; gap:14px; font-size:17.5px;">
+                  <div class="circle anim-zoom" style="width:36px;height:36px;background:${i % 2 === 0 ? "var(--navy)" : "var(--teal)"};color:#fff;font-weight:900;font-size:16px;flex-shrink:0;">✓</div>
+                  <span>${o}</span>
+                </div>
+              `).join("")}
+            </div>
+            <div class="soft-card" style="padding:22px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px;">
+              <div class="circle anim-zoom" style="width:280px;height:280px;background:var(--navy);border:4px solid var(--cyan);color:#fff;padding:24px;">
+                <div class="display" style="font-size:21px; font-weight:800; color:var(--cyan); margin-bottom:10px;">Project Result</div>
+                <div style="font-size:17.5px; line-height:1.4; font-weight:600;">FORSKO provides a centralized way to access available academic resources.</div>
+              </div>
+              <div class="card anim-fade" style="padding:12px 24px; border-color:var(--cyan); font-weight:800; color:var(--navy); font-size:15px;">
+                Live at https://www.forsko.in/
+              </div>
+            </div>
+          </div>
+        `)
+      },
+
+      // SLIDE 23: FUTURE SCOPE – FORSKO AI HUB
+      {
+        title: "FORSKO AI HUB (Future Scope)",
+        notes: "FORSKO AI HUB is a proposed future expansion of FORSKO—not a currently implemented feature. Planned sections include Learn AI, Build Projects, Explore AI Tools (ChatGPT, Gemini, Claude, Midjourney, GitHub Copilot, Perplexity, Llama), Resources & Guides, and Workshops & More.",
+        html: chrome(23, "FORSKO AI HUB", "A Future Expansion of FORSKO", `
+          <div class="anim-fade" style="background:var(--navy); border:1.5px solid var(--cyan); border-radius:30px; padding:7px 18px; text-align:center; color:var(--cyan); font-weight:800; font-size:13px; margin-bottom:12px;">
+            PROPOSED FUTURE INITIATIVE — Planned Expansion Only (Not a Currently Implemented Feature)
+          </div>
+          <div class="soft-card" style="position:relative; height:365px; margin-bottom:12px;">
+            <div class="circle anim-zoom" style="position:absolute; left:482px; top:76px; width:226px; height:226px; background:var(--navy); border:5px solid var(--cyan); color:#fff; z-index:3;">
+              <div class="display" style="font-size:26px; font-weight:900;">FORSKO<br/>AI HUB</div>
+              <div style="font-size:12.5px; color:var(--cyan); margin-top:6px;">Future Expansion</div>
+            </div>
+            <div class="circle anim-zoom" style="--d:0.15s; position:absolute; left:24px; top:96px; width:172px; height:172px; background:var(--teal); border:2px solid var(--cyan); color:#fff; padding:12px; font-size:12.5px;">
+              <strong style="font-size:14px; margin-bottom:4px;">1. Learn AI</strong>Explore artificial intelligence concepts.
+            </div>
+            <div class="circle anim-zoom" style="--d:0.22s; position:absolute; left:248px; top:16px; width:166px; height:166px; background:#fff; border:2px solid var(--teal); color:var(--navy); padding:12px; font-size:12px;">
+              <strong style="font-size:13.5px; margin-bottom:4px;">2. Build Projects</strong>Develop practical AI-based projects.
+            </div>
+            <div class="circle anim-zoom" style="--d:0.28s; position:absolute; left:248px; top:190px; width:166px; height:166px; background:var(--cyan); border:2px solid var(--teal); color:var(--navy); padding:12px; font-size:12px;">
+              <strong style="font-size:13.5px; margin-bottom:4px;">3. Explore AI Tools</strong>Discover useful AI platforms.
+            </div>
+            <div class="circle anim-zoom" style="--d:0.34s; position:absolute; right:248px; top:16px; width:166px; height:166px; background:#fff; border:2px solid var(--teal); color:var(--navy); padding:12px; font-size:12px;">
+              <strong style="font-size:13.5px; margin-bottom:4px;">4. Resources & Guides</strong>Access learning resources & tutorials.
+            </div>
+            <div class="circle anim-zoom" style="--d:0.4s; position:absolute; right:248px; top:190px; width:166px; height:166px; background:var(--teal); border:2px solid var(--cyan); color:#fff; padding:12px; font-size:12px;">
+              <strong style="font-size:13.5px; margin-bottom:4px;">5. Workshops & More</strong>Workshops & learning opportunities.
+            </div>
+            <div class="circle anim-zoom" style="--d:0.46s; position:absolute; right:24px; top:96px; width:172px; height:172px; background:var(--navy); border:3px solid var(--cyan); color:#fff; padding:14px; font-size:12px;">
+              <strong style="color:var(--cyan); font-size:14px; margin-bottom:4px;">Vision</strong>Transform FORSKO into a broader digital learning & AI exploration platform.
+            </div>
+          </div>
+          <div class="card anim-appear" style="padding:10px 18px; display:flex; align-items:center; justify-content:space-between; border-color:var(--cyan);">
+            <span style="font-weight:800; color:var(--navy); font-size:14px;">Example AI Tools:</span>
+            <div style="display:flex; gap:10px;">
+              ${["ChatGPT", "Gemini", "Claude", "Midjourney", "GitHub Copilot", "Perplexity", "Llama"].map((t, i) => `
+                <span style="background:${i % 2 === 0 ? "var(--navy)" : "var(--teal)"}; color:#fff; padding:6px 14px; border-radius:25px; font-size:13px; font-weight:700;">${t}</span>
+              `).join("")}
+            </div>
+          </div>
+        `)
+      },
+
+      // SLIDE 24: LIMITATIONS & FUTURE IMPROVEMENTS
+      {
+        title: "Limitations & Future Improvements",
+        notes: "We clearly distinguish current limitations (single course focus, varying material availability, no personalization or AI yet) from planned future improvements (AI chatbot, MCQs, mock tests, personalized dashboard, video lectures, forums, login/analytics, mobile app, more courses, admin dashboard).",
+        html: chrome(24, "Limitations & Future Improvements", "Clearly Distinguishing Existing Limitations from Planned Enhancements", `
+          <div style="display:grid; grid-template-columns:0.9fr 1.1fr; gap:24px; height:100%;">
+            <div class="card anim-appear" style="overflow:hidden; display:flex; flex-direction:column; border-color:var(--teal);">
+              <div style="background:var(--teal); color:#fff; padding:15px 22px; font-weight:800; font-size:20px;">Current Limitations</div>
+              <div style="padding:20px; display:flex; flex-direction:column; gap:14px; flex:1; justify-content:center;">
+                ${[
+                  "The platform currently focuses on B.Sc. Computer Science resources.",
+                  "Available materials may vary by academic year and semester.",
+                  "Advanced personalized learning features are not yet implemented.",
+                  "AI-powered assistance is part of the future plan."
+                ].map(l => `
+                  <div class="soft-card" style="padding:16px 18px; display:flex; align-items:center; gap:14px; font-size:16.5px; box-shadow:none;">
+                    <div class="circle" style="width:34px;height:34px;background:var(--navy);color:#fff;font-weight:900;flex-shrink:0;box-shadow:none;">•</div>
+                    <span>${l}</span>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+            <div class="card anim-appear" style="--d:0.18s; overflow:hidden; display:flex; flex-direction:column; border-color:var(--navy);">
+              <div style="background:var(--navy); color:#fff; padding:15px 22px; font-weight:800; font-size:20px;">Planned Improvements</div>
+              <div style="padding:16px 24px; display:flex; flex-direction:column; gap:10px; flex:1; justify-content:center;">
+                ${[
+                  "AI-based chatbot and learning assistance.",
+                  "MCQ practice and mock tests.",
+                  "AI-generated questions and topic explanations.",
+                  "Personalized student dashboard.",
+                  "Video lectures and discussion forums.",
+                  "Login system and learning analytics.",
+                  "Mobile application.",
+                  "Expansion to more courses and universities.",
+                  "Advanced administration dashboard."
+                ].map((imp, i) => `
+                  <div style="display:flex; align-items:center; gap:12px; font-size:16.5px;">
+                    <div class="circle" style="width:28px;height:28px;background:${i % 2 === 0 ? "var(--teal)" : "var(--cyan)"};color:${i % 2 === 0 ? "#fff" : "var(--navy)"};font-weight:800;font-size:12px;flex-shrink:0;box-shadow:none;">${i + 1}</div>
+                    <span>${imp}</span>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+        `)
+      },
+
+      // SLIDE 25: CONCLUSION, REFERENCES & THANK YOU
+      {
+        title: "Conclusion, References & Thank You",
+        notes: "In conclusion, FORSKO simplifies academic resource access for B.Sc. Computer Science students using web technologies and cloud services while establishing a foundation for future AI-based learning. Thank you! We welcome your questions.",
+        html: chrome(25, "Conclusion, References & Thank You", "Project Wrap-Up", `
+          <div style="display:grid; grid-template-columns:1.35fr 0.9fr; gap:24px; height:100%;">
+            <div style="display:flex; flex-direction:column; gap:16px;">
+              <div class="card anim-appear" style="overflow:hidden; flex:1;">
+                <div style="background:var(--navy); color:#fff; padding:11px 18px; font-weight:800; font-size:17.5px;">Conclusion</div>
+                <div style="padding:14px 20px; display:flex; flex-direction:column; gap:8px; font-size:15px;">
+                  ${[
+                    "FORSKO is a digital academic learning portal for B.Sc. Computer Science students.",
+                    "It provides organized access to available academic resources.",
+                    "It simplifies academic resource navigation through year-wise and semester-wise organization.",
+                    "The project combines web technologies with cloud-based services.",
+                    "It provides a foundation for future educational and AI-based features."
+                  ].map(c => `<div><span style="color:var(--teal); font-weight:900;">●</span> &nbsp;${c}</div>`).join("")}
+                </div>
+              </div>
+              <div class="card anim-appear" style="--d:0.15s; overflow:hidden; flex:1;">
+                <div style="background:var(--teal); color:#fff; padding:11px 18px; font-weight:800; font-size:17.5px;">References</div>
+                <div style="padding:13px 20px; display:flex; flex-direction:column; gap:6px; font-size:14px;">
+                  <div>• FORSKO Official Website – https://www.forsko.in/</div>
+                  <div>• Supabase Documentation – https://supabase.com/docs</div>
+                  <div>• Firebase Documentation – https://firebase.google.com/docs</div>
+                  <div>• MDN Web Docs – https://developer.mozilla.org/</div>
+                  <div>• W3C – https://www.w3.org/</div>
+                  <div>• Font Awesome – https://fontawesome.com/</div>
+                </div>
+              </div>
+            </div>
+            <div class="soft-card" style="position:relative; display:flex; align-items:center; justify-content:center; border-color:var(--cyan);">
+              <div class="circle anim-zoom" style="--d:0.25s; position:absolute; left:28px; top:32px; width:80px; height:80px; background:var(--cyan);"></div>
+              <div class="circle anim-zoom" style="--d:0.35s; position:absolute; right:26px; bottom:32px; width:88px; height:88px; background:var(--teal);"></div>
+              <div class="circle anim-zoom" style="width:325px; height:325px; background:var(--navy); border:5px solid var(--cyan); color:#fff; padding:24px; z-index:2;">
+                <div class="display" style="font-size:38px; font-weight:900; letter-spacing:1px;">THANK YOU</div>
+                <div style="font-size:19px; color:var(--light-teal); margin:16px 0; font-weight:600;">Questions &amp; Discussion</div>
+                <div style="font-size:16px; color:var(--cyan); font-weight:800;">FORSKO – Learn. Explore. Grow.</div>
+              </div>
+            </div>
+          </div>
+        `)
+      }
+    ];
+
+    // =========================================================================
+    // RENDER & INTERACTIVE ENGINE
+    // =========================================================================
+    const root = document.getElementById("slides-root");
+    const gridCards = document.getElementById("grid-cards");
+    let current = 0;
+
+    slides.forEach((s, idx) => {
+      const el = document.createElement("section");
+      el.className = "slide" + (idx === 0 ? " active" : "");
+      el.innerHTML = s.html;
+      root.appendChild(el);
+
+      const gc = document.createElement("div");
+      gc.className = "g-card" + (idx === 0 ? " curr" : "");
+      gc.innerHTML = `<div style="font-weight:800; color:var(--teal); font-size:12px;">SLIDE ${String(idx + 1).padStart(2, "0")}</div><div style="font-weight:700; color:var(--navy); margin-top:4px; font-size:15px;">${s.title}</div>`;
+      gc.onclick = () => { goSlide(idx); toggleGrid(); };
+      gridCards.appendChild(gc);
+    });
+
+    const slideEls = Array.from(document.querySelectorAll(".slide"));
+    const gridEls = Array.from(document.querySelectorAll(".g-card"));
+
+    function updateUI() {
+      slideEls.forEach((el, i) => {
+        if (i === current) {
+          // Force animation replay cleanly
+          el.classList.remove("active");
+          void el.offsetWidth;
+          el.classList.add("active");
+        } else {
+          el.classList.remove("active");
+        }
+      });
+      gridEls.forEach((g, i) => g.classList.toggle("curr", i === current));
+      document.getElementById("slide-counter").textContent = `${current + 1} / ${slides.length}`;
+      document.getElementById("progress-bar").style.width = `${((current + 1) / slides.length) * 100}%`;
+      document.getElementById("notes-content").textContent = slides[current].notes;
+    }
+
+    function nextSlide() { if (current < slides.length - 1) { current++; updateUI(); } }
+    function prevSlide() { if (current > 0) { current--; updateUI(); } }
+    function goSlide(idx) { current = Math.max(0, Math.min(slides.length - 1, idx)); updateUI(); }
+    function toggleNotes() { document.getElementById("notes-drawer").classList.toggle("open"); }
+    function toggleGrid() { document.getElementById("grid-modal").classList.toggle("open"); }
+    function toggleFull() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+      else document.exitFullscreen();
+    }
+
+    // Scale 1280x720 stage cleanly to any viewport
+    function fitStage() {
+      const stage = document.getElementById("stage");
+      const scale = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+      stage.style.transform = `scale(${scale})`;
+    }
+    window.addEventListener("resize", fitStage);
+    fitStage();
+    updateUI();
+
+    // Keyboard shortcuts
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); nextSlide(); }
+      else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); prevSlide(); }
+      else if (e.key.toLowerCase() === "n") toggleNotes();
+      else if (e.key.toLowerCase() === "g") toggleGrid();
+      else if (e.key.toLowerCase() === "f") toggleFull();
+      else if (e.key === "Escape") document.getElementById("grid-modal").classList.remove("open");
+    });
+
+    // Click-to-upload image preview for team photos & website screenshots
+    let activeTarget = null;
+    const picker = document.getElementById("img-picker");
+    function pickImage(el) {
+      activeTarget = el;
+      picker.value = "";
+      picker.click();
+    }
+    picker.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file || !activeTarget) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        let img = activeTarget.querySelector("img.uploaded-img");
+        if (!img) {
+          img = document.createElement("img");
+          img.className = "uploaded-img";
+          activeTarget.appendChild(img);
+        }
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  </script>
+</body>
+</html>
